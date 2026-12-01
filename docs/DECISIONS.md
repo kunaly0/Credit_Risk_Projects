@@ -1898,3 +1898,33 @@ Update    2026-11-22: CI failed because pandas on the local PC stores
           not in requirements.txt, and GitHub installs only what
           requirements.txt lists. Fixed by pinning pyarrow 25.0.1 in
           requirements.txt.
+
+### D-067 | 2026-12-01 | Calibrator fitted on validation, Platt unless isotonic clearly wins
+
+Context   pd_scorecard_v1 (D-066) ranks well, but its PDs are only as right
+          as the years it learned from. On train the average PD equals the
+          default rate (2.63%), forced by the intercept. By score band,
+          bands 1-5 match the actual rate (0.93-1.02 times); the safest
+          bands drift high but rest on a few defaults (band 10: 8 expected,
+          4 actual). Test and 2017 stay sealed (D-056), so the calibrator
+          can be fitted only on train or validation.
+Decision  Fit the calibrator on validation (43,790 loans, 1,152 defaults),
+          on top of v1 scores, without changing v1. Platt scaling is the
+          default. Isotonic regression replaces it only if it has the lower
+          Brier score in all 5 folds of a 5-fold cross-validation on
+          validation; by chance alone that happens 1 time in 32. A method
+          whose final fit gives any loan a PD of exactly 0 is out. The
+          chosen method is refitted on all of validation and saved as
+          pd_calibrator_v1 with its own card. Test and 2017 grade it once
+          each.
+Rejected  Fitting on train: v1 was fitted on train by logistic regression,
+          so Platt on train returns a = 0, b = 1 and changes nothing
+          (checked 1 Dec). Fitting on 2017: uses the exam answers for a
+          choice, and 2017 would no longer test calibration; the 2017 level
+          question is D-068. Flooring isotonic at a minimum PD: the floor
+          would be a new choice, and the safest steps would still rest on a
+          few defaults.
+Cost      Validation has a third of train's defaults, so the calibrator is
+          noisier, mostly at the safe end. Validation was already used for
+          choices in S10 and S11, so its fit may be slightly flattering;
+          test is the clean check.

@@ -157,7 +157,7 @@ tests/        unit tests, run on every push; those needing the database skip the
 Built with PostgreSQL 18, Python 3.13 (psycopg 3, pandas, optbinning, statsmodels, scikit-learn), Power BI Desktop and
 GitHub Actions.
 
-The schema in sql/01-12, the data quality SQL and the decisions in the log are my own work; the wording of D-066 was drafted with AI assistance. The larger Python scripts (the FRED loader, the checksum, sample-load and backup scripts, the tests) and the Project 1 target, sample split and feature view SQL (sql/13-15, sql/model) and the Project 1 scorecard code in src/model were written with AI assistance from my decisions and reviewed by me.
+The larger Python files were written with AI help from my decisions and reviewed by me.
 
 ## Licence
 
