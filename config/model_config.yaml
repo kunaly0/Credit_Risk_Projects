@@ -50,3 +50,7 @@ scaling:                            # D-065: 600 points = 50:1 good:bad odds, PD
   base_score: 600
   base_odds: 50
   pdo: 20
+
+calibration:                        # D-067: fitted on validation, on top of v1 scores
+  n_folds: 5
+  seed: 67                          # fixed, so the folds are the same on every run
