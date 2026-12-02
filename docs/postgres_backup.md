@@ -37,6 +37,7 @@ Without `--test` it only dumps. By hand:
 | 2026-11-20 | credit_risk_20261120_113801.dump | 310 MB | 1.1 min | 3.6 min | S11 close. scripts/backup_db.py --test. 10 of 10 tables match; pd_sample_split 265,433 |
 | 2026-11-26 | credit_risk_20261120_113801.dump | 310 MB | - | - | Real restore after the C: SSD failed on 23 Nov: new SSD, fresh PostgreSQL 18.7, `pg_restore -j 4`. 10 of 10 tables match; pytest 52 passed; S12 results reproduced exactly (no change to the S12 CSVs on rerun). The 23 Nov dump, taken just before the old SSD hung during its restore test, was never tested and was deleted |
 | 2026-11-26 | credit_risk_20261126_110421.dump | 310 MB | 1.1 min | 3.2 min | S12 close. scripts/backup_db.py --test. 10 of 10 tables match; pd_sample_split 265,433 |
+| 2026-12-02 | credit_risk_20261202_162136.dump | 310 MB | 1.4 min | 4.0 min | S13 close. scripts/backup_db.py --test. 10 of 10 tables match; pd_sample_split 265,433 |
 
 ## Not covered
 

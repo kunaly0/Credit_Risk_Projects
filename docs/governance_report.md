@@ -139,12 +139,12 @@ with a date, never written over it (D-005, D-039, D-041, D-047).
 - State and national house price indices are different measures and cannot
   be compared directly (D-046).
 
-## Project 1 controls so far (S08 to S12)
+## Project 1 controls so far (S08 to S13)
 
 | Control | How it was tested | Result |
 |---|---|---|
 | Sample checks | sql/model/check_pd_sample.sql after every rebuild of pd_target and pd_sample_split | 10 of 10 at S10 close |
-| Fit on train only | Fill values, bins and the model are learned from train rows; validation is only compared. load_set reads train and validation only; load_final_set reads test and 2017 from pd_features_final, logs a warning, and is used only to grade the frozen model | Test and 2017 read once in S12; no fill, bin, weight or choice came from them |
+| Fit on train only | Fill values, bins and the model are learned from train rows; validation is only compared. load_set reads train and validation only; load_final_set reads test and 2017 from pd_features_final, logs a warning, and is used only to grade the frozen model | Test and 2017 read once in S12 and once in S13, only to grade; no fill, bin, weight or choice came from them |
 | Model code reproduces S10 | tests/test_binning.py against docs/s10_binning_tables.csv: fill values, bins, loans and defaults per bin, IV | 11 of 11 pass |
 | Coefficient signs | Every WoE coefficient must be negative | 8 of 8 after mortgage insurance was dropped (D-064) |
 | Hand-scored loan | One train loan scored from docs/s11_scorecard.csv in Excel on 18 Nov, kept as a test in tests/test_scorecard.py | 518.59 points, PD 25.15%, same as the code |
@@ -153,3 +153,17 @@ with a date, never written over it (D-005, D-039, D-041, D-047).
 | Frozen model | models/pd_scorecard_v1 (D-066), saved once from a committed state. tests/test_freeze.py: the card matches S11, loading checks package versions, frozen scores equal a refit on every validation loan, the hand-scored loan | 6 of 6 pass. CI found a missing package (pyarrow) the day the model was saved; now pinned |
 | Recovery after disk failure | The C: SSD failed on 23 Nov 2026. New SSD, fresh install, database restored from the 20 Nov dump, repo cloned from GitHub, environment rebuilt from requirements.txt | 10 of 10 tables match; 52 of 52 tests pass; S12 results reproduced exactly |
 | Discrimination | KS, AUC and Gini per set from the frozen model. Maths checked on hand-worked examples; train bands match S11; 2017 KS and AUC rebuilt in Excel from the band table | Gini 0.69 train, 0.70 validation, 0.68 test, 0.60 on 2017. Excel (10 bands): KS 46.8%, AUC 0.791, against the code's 47.4% and 0.798 |
+| Calibration rule set before results | D-067 committed before the methods were compared: Platt unless isotonic has the lower Brier score in all 5 folds of validation, and no method may give a PD of 0 | Platt kept: isotonic won 3 of 5 folds and gave a PD of 0 to the safest loans |
+| Calibrator fitted on validation only | Platt fitted on train would return a = 0, b = 1, since v1 was fitted there (tests/test_calibration.py, database). Test and 2017 used only to grade | Train: a 0.0000, b 1.0000. Validation: a 0.0465, b 1.0177 |
+| Frozen calibrator | models/pd_calibrator_v1.json, saved once from commit c7b219d; never overwritten; loading checks every package on its card, pyarrow included | Pass |
+| Calibration | Brier, a binomial test per score band and Hosmer-Lemeshow, maths checked on hand examples; the 2017 band table rebuilt in Excel | Test: average PD 2.59% against 2.64%, 0 of 10 bands beyond chance, Hosmer-Lemeshow 11.2. 2017: 3.6 times too high, 8 of 10 bands beyond chance, Hosmer-Lemeshow 776 (D-068). Excel matched z and Hosmer-Lemeshow |
+
+## Project 1 limitations so far
+
+- The PDs carry the 2005-2012 level, which includes the 2007-2008 crisis. In a
+  calm year like 2017 they are about 3.6 times too high; any use needs a
+  point-in-time adjustment first (D-068).
+- A PD here is the chance of default within 24 months of the first payment
+  (D-051), not the 12-month PD that Basel and IFRS 9 stage 1 use.
+- The sample has the same number of loans per quarter (D-033), so 2.63% is a
+  sample default rate, not a portfolio rate.

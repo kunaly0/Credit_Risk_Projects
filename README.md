@@ -14,7 +14,7 @@ checked against the data rather than the document.
 | Project | Status |
 |---|---|
 | 0 - Data foundation: Freddie Mac loans and FRED macro data in PostgreSQL, with data quality rules and an audit trail | Complete, October 2026 |
-| 1 - Probability of default scorecard | In progress: target defined (S08), sample split and leakage audit (S09), feature checks, WoE binning and IV (S10), logistic regression scorecard and points scaling (S11), discrimination on validation, test and 2017 (S12) |
+| 1 - Probability of default scorecard | In progress: target defined (S08), sample split and leakage audit (S09), feature checks, WoE binning and IV (S10), logistic regression scorecard and points scaling (S11), discrimination on validation, test and 2017 (S12), calibration (S13) |
 
 ## Project 0 at a glance
 
@@ -45,6 +45,23 @@ flowchart LR
     DB --> VIEWS["summary views"] --> PBI["Power BI"]
     RES --> VIEWS
 ```
+
+## Project 1 at a glance
+
+![Calibration curve](docs/images/s13_calibration_curve.png)
+
+- **Target:** a loan defaults if it is 90+ days late, sold at a loss or
+  modified within 24 months of its first payment (D-050, D-051): 2.3% of
+  the 265,433 loans in the model.
+- **Sample:** 2005-2012 loans split 60/20/20 into train, validation and test;
+  all of 2017 held back as an out-of-time test (D-056).
+- **Scorecard:** 8 origination features as WoE, logistic regression, scaled to
+  600 points at 50:1 odds with 20 points to double them.
+- **Ranking:** Gini 0.70 on validation, 0.68 on test, 0.60 on 2017.
+- **Calibration:** on test the PDs match the actual default rate (2.59%
+  against 2.64%, no score band off by more than chance). On 2017, a calm
+  year, they are 3.6 times too high: the order holds, the level moved with
+  the economy (D-068).
 
 ## How the data is organised
 
@@ -86,6 +103,8 @@ psql -h localhost -U postgres -d credit_risk -f sql/model/build_pd_sample_split.
 psql -h localhost -U postgres -d credit_risk -f sql/model/check_pd_sample.sql
 python -m src.model.scorecard
 python -m src.model.discrimination
+python -m src.model.calibration
+python -m src.model.calibration_report
 python -m pytest
 ```
 
@@ -97,12 +116,15 @@ mine (D-041). `src.model.scorecard` refits the scorecard on the train rows and
 writes docs/s11_scorecard.csv. The scorecard used from S12 on is the frozen
 copy in models/, built once by `src.model.freeze` (D-066);
 `src.model.discrimination` scores all four sets from it and writes the S12
-results. All 52 tests should pass; without the database, the 16 that need it
-are skipped.
+results. `src.model.calibration` compares Platt and isotonic on validation
+(D-067); with `--freeze` it saves models/pd_calibrator_v1.json once, from a
+committed state. `src.model.calibration_report` grades that calibrator on
+validation, test and 2017 and writes the S13 results. All 67 tests should
+pass; without the database, the 17 that need it are skipped.
 
 ## How it was built
 
-The work ran in sections, S00 to S12, and commit messages start with the
+The work ran in sections, S00 to S13, and commit messages start with the
 section they belong to.
 
 | Section | What it covered |
@@ -120,12 +142,13 @@ section they belong to.
 | S10 | Project 1 features: field checks and missing values, a rate spread over the matching FRED market rate, HARP refinances out of scope, WoE binning and IV fitted on train, 9 features kept (D-058 to D-063) |
 | S11 | Project 1 scorecard: preparation and binning moved into src/model and tested against S10, logistic regression on the WoE values with mortgage insurance dropped (D-064), points scaled to 600 at 50:1 odds with 20 points to double the odds (D-065), scoring code and tests |
 | S12 | Project 1 discrimination: the fitted scorecard frozen as pd_scorecard_v1 (D-066), test and 2017 read once from the sealed view, KS, AUC and Gini for each set: Gini 0.70 on validation and 0.60 on 2017 |
+| S13 | Project 1 calibration: Platt and isotonic fitted on validation and compared by 5-fold cross-validation under a rule set beforehand (D-067), Platt frozen as pd_calibrator_v1, checked with Brier, a binomial test per score band and Hosmer-Lemeshow. Fits on test; 3.6 times too high on 2017, level kept and the gap reported (D-068) |
 
 ## Documents
 
 | Document | What it holds |
 |---|---|
-| [Decision log](docs/DECISIONS.md) | 62 decisions, including incidents and what changed because of them |
+| [Decision log](docs/DECISIONS.md) | 64 decisions, including incidents and what changed because of them |
 | [DQ rules](docs/dq_rules.md) | The 20 rules, their thresholds and results |
 | [Lineage](docs/lineage.md) | From raw file to table, and what the lineage cannot show |
 | [Governance report](docs/governance_report.md) | Controls tested, findings, open items, limitations |
@@ -138,6 +161,8 @@ section they belong to.
 | [Scorecard](docs/s11_scorecard.csv) | Points for every bin of the 8 model features |
 | [Discrimination](docs/s12_discrimination.csv) | KS, AUC and Gini on train, validation, test and 2017 |
 | [Score bands](docs/s12_band_tables.csv) | Loans and defaults per score band for each set, bands set on train |
+| [Calibration](docs/s13_calibration.csv) | Average PD against the actual default rate, Brier and Hosmer-Lemeshow on validation, test and 2017 |
+| [Calibration bands](docs/s13_calibration_bands.csv) | Expected and actual defaults per score band, with the binomial test, raw and calibrated PD |
 
 ## Repository layout
 
@@ -145,7 +170,7 @@ section they belong to.
 config/       loader, FRED and model settings
 dashboards/   Power BI file
 docs/         the documents above, data dictionaries, provenance checksums
-models/       the frozen scorecard pd_scorecard_v1 and its card
+models/       the frozen scorecard pd_scorecard_v1 and its card, the calibrator pd_calibrator_v1
 notebooks/    S10 feature analysis and S11 scorecard
 scripts/      sample loader, checksum verification, database backup
 sql/          numbered build files 01-19, plus dq/ (rule queries), ops/ (build, counts)
