@@ -1928,3 +1928,33 @@ Cost      Validation has a third of train's defaults, so the calibrator is
           noisier, mostly at the safe end. Validation was already used for
           choices in S10 and S11, so its fit may be slightly flattering;
           test is the clean check.
+
+### D-068 | 2026-12-02 | PD level kept as the 2005-2012 level; the 2017 gap is reported, not fixed
+
+Context   With pd_calibrator_v1 (D-067) the PDs fit 2005-2012: on test the
+          average PD is 2.59% against 2.64% actual, no score band is beyond
+          luck and Hosmer-Lemeshow is 11.2. On 2017 the ranking holds (AUC
+          0.798) but the average PD is 2.90% against 0.80% actual, 3.6 times
+          too high: bands 1-8 are 2.2 to 4.3 times too high, 8 of 10 bands
+          are beyond luck and Hosmer-Lemeshow is 776. The shape holds and the
+          level moved with the economy. 2005-2012 includes the 2007-2008
+          crisis, so the PDs carry a crisis-heavy average level, while 2017
+          was a calm year.
+Decision  Keep the level. Read v1 + pd_calibrator_v1 PDs as the 2005-2012
+          level - a fixed, crisis-heavy average, closer to through-the-cycle
+          than point-in-time - and report the 2017 gap as the point-in-time
+          gap. The adjustment to current and forecast conditions belongs to
+          the IFRS 9 work in Project 4, with macro data (D-055). 2017 stays an
+          unused, clean test. Two limits go with every PD: it is a 24-month
+          default rate (D-051), not the 12-month PD of Basel or IFRS 9 stage
+          1; and 2.63% is a sample rate with equal loans per quarter (D-033),
+          not a portfolio rate.
+Rejected  Anchoring the level to 2017 (shifting a so 2017 averages 0.80%):
+          uses 2017 outcomes for a choice, so 2017 no longer tests the level,
+          and ties the PDs to one calm year; in a downturn like 2007-2008
+          they would be far too low. Anchoring to a long-run default rate
+          from many more vintages: the right next step, but it needs data not
+          yet loaded (the full standard data, D-035, or more sample years).
+Cost      Used as they stand, the PDs overstate risk about 3.6 times in a
+          calm year like 2017, which would overprice loans and overstate
+          provisions. Any use must apply a point-in-time adjustment first.
