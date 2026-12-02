@@ -13,13 +13,27 @@ Band checks: per score band, a z value and an exact binomial test (is the gap
 between expected and actual defaults bigger than luck?), and Hosmer-Lemeshow
 over all bands (do the bands fit as a whole?).
 
-Run from the repo root:  python -m src.model.calibration
+Freezing: the chosen Platt calibrator is two numbers, so it is saved as one JSON
+file, models/pd_calibrator_v1.json, holding a, b and its card. It is never
+overwritten; a refit is a new version. Loading checks every package the card
+lists.
+
+Run from the repo root:
+    python -m src.model.calibration            compare and print
+    python -m src.model.calibration --freeze   also save pd_calibrator_v1
 """
 
 from __future__ import annotations
 
+import argparse
+import json
 import logging
+import platform
 import sys
+from datetime import date
+from importlib.metadata import version
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -33,6 +47,9 @@ from src.model.discrimination import band_edges
 from src.model.prepare import get_engine, load_config, load_set
 
 FIT_SET = "validation"  # D-067
+CALIBRATOR_NAME = "pd_calibrator_v1"
+# the pinned packages that produced the calibrator's numbers (requirements.txt)
+PACKAGES = ("pandas", "pyarrow", "scikit-learn", "scipy", "statsmodels")
 
 log = logging.getLogger(__name__)
 
@@ -152,47 +169,143 @@ def choose(folds: pd.DataFrame, platt_min_pd: float, isotonic_min_pd: float) -> 
     raise ValueError("both methods give a PD of 0 - stop and investigate")
 
 
-def main() -> int:
-    """Compare Platt and isotonic on validation, print the D-067 choice and the
-    band checks for raw v1 and out-of-fold Platt."""
+def run(model: dict[str, Any], settings: dict[str, Any]) -> dict[str, Any]:
+    """Fit and compare both methods on validation: everything main prints or saves."""
+    cfg = model["config"]
+    target = cfg["target"]
+    engine = get_engine()
+    train = freeze.score_set(model, load_set(engine, "train", cfg), "train")
+    edges = band_edges(train["score"])  # band edges set on train only (S12)
+    scored = freeze.score_set(model, load_set(engine, FIT_SET, cfg), FIT_SET)
+    folds, out_of_fold = cross_validate(
+        scored, target, settings["n_folds"], settings["seed"]
+    )
+    a, b = fit_platt(scored["pd"], scored[target])
+    staircase = fit_isotonic(scored["pd"], scored[target])
+    platt_min = float(apply_platt(scored["pd"], a, b).min())
+    isotonic_min = float(apply_isotonic(scored["pd"], staircase).min())
+    bands = pd.cut(scored["score"], edges, labels=range(1, len(edges)))
+    return {
+        "loans": len(scored),
+        "defaults": int(scored[target].sum()),
+        "folds": folds,
+        "a": a,
+        "b": b,
+        "platt_min": platt_min,
+        "isotonic_min": isotonic_min,
+        "isotonic_steps": len(staircase.X_thresholds_),
+        "chosen": choose(folds, platt_min, isotonic_min),
+        "checks": {
+            "raw v1": band_check(scored["pd"], scored[target], bands),
+            "Platt, out of fold": band_check(out_of_fold, scored[target], bands),
+        },
+    }
+
+
+def calibrator_card(results: dict[str, Any], commit: str) -> dict[str, Any]:
+    """The calibrator itself (a and b) and its label, in one JSON-ready dict."""
+    folds = results["folds"]
+    return {
+        "name": CALIBRATOR_NAME,
+        "applies_to": freeze.MODEL_NAME,
+        "method": "platt",
+        "formula": "PD = 1 / (1 + exp(-(a + b x ln(raw PD / (1 - raw PD)))))",
+        "a": results["a"],
+        "b": results["b"],
+        "rule": "D-067",
+        "fitted_on": date.today().isoformat(),
+        "git_commit": commit,
+        "fit_set": FIT_SET,
+        "fit_loans": results["loans"],
+        "fit_defaults": results["defaults"],
+        "brier_5_fold_average": {
+            method: float(folds[method].mean())
+            for method in ("raw", "platt", "isotonic")
+        },
+        "isotonic_folds_won": int(folds["isotonic_wins"].sum()),
+        "hosmer_lemeshow": {
+            name: hosmer_lemeshow(table)[0] for name, table in results["checks"].items()
+        },
+        "python": platform.python_version(),
+        "packages": {package: version(package) for package in PACKAGES},
+    }
+
+
+def save_calibrator(card: dict[str, Any], folder: Path = freeze.MODEL_DIR) -> Path:
+    """Write the calibrator's JSON file. Never overwrites a saved version."""
+    folder.mkdir(exist_ok=True)
+    path = folder / f"{CALIBRATOR_NAME}.json"
+    if path.exists():
+        raise FileExistsError(f"{path} exists - a refit is a new version")
+    path.write_text(json.dumps(card, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def load_calibrator(folder: Path = freeze.MODEL_DIR) -> dict[str, Any]:
+    """Load the frozen calibrator, after checking every package its card lists."""
+    path = folder / f"{CALIBRATOR_NAME}.json"
+    card = json.loads(path.read_text(encoding="utf-8"))
+    installed = {package: version(package) for package in card["packages"]}
+    if installed != card["packages"]:
+        raise RuntimeError(
+            f"packages {installed} differ from the calibrator's {card['packages']}"
+        )
+    return card
+
+
+def calibrate(raw_pd: pd.Series, calibrator: dict[str, Any]) -> pd.Series:
+    """Calibrated PD from v1's raw PD, using the frozen calibrator."""
+    if calibrator["method"] != "platt":
+        raise ValueError(
+            f"only a Platt calibrator is frozen (D-067), not {calibrator['method']}"
+        )
+    return apply_platt(raw_pd, calibrator["a"], calibrator["b"])
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Compare Platt and isotonic on validation; with --freeze, save the winner."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--freeze", action="store_true", help="also save pd_calibrator_v1"
+    )
+    args = parser.parse_args(argv)
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s"
     )
     try:
-        model = freeze.load_model()
-        cfg = model["config"]
-        target = cfg["target"]
-        settings = load_config()["calibration"]
-        engine = get_engine()
-        train = freeze.score_set(model, load_set(engine, "train", cfg), "train")
-        edges = band_edges(train["score"])  # band edges set on train only (S12)
-        scored = freeze.score_set(model, load_set(engine, FIT_SET, cfg), FIT_SET)
-        folds, out_of_fold = cross_validate(
-            scored, target, settings["n_folds"], settings["seed"]
-        )
-        a, b = fit_platt(scored["pd"], scored[target])
-        staircase = fit_isotonic(scored["pd"], scored[target])
-        platt_min = float(apply_platt(scored["pd"], a, b).min())
-        isotonic_min = float(apply_isotonic(scored["pd"], staircase).min())
-        chosen = choose(folds, platt_min, isotonic_min)
-        bands = pd.cut(scored["score"], edges, labels=range(1, len(edges)))
-        checks = {
-            "raw v1": band_check(scored["pd"], scored[target], bands),
-            "Platt, out of fold": band_check(out_of_fold, scored[target], bands),
-        }
+        if args.freeze:
+            commit, dirty = freeze.git_state()
+            if dirty:
+                raise RuntimeError(
+                    "uncommitted changes - commit first, so the card's "
+                    "commit is the code that built the calibrator"
+                )
+        results = run(freeze.load_model(), load_config()["calibration"])
+        path = None
+        if args.freeze:
+            if results["chosen"] != "platt":
+                raise RuntimeError("only Platt can be frozen (D-067)")
+            path = save_calibrator(calibrator_card(results, commit))
     except Exception:
         log.exception("calibration failed")
         return 1
-    print(folds.to_string(index=False, float_format="{:.7f}".format))
-    print(f"\nPlatt on all of {FIT_SET}: a = {a:.4f}, b = {b:.4f}")
-    print(f"lowest PD - Platt {platt_min:.6f}, isotonic {isotonic_min:.6f}")
-    print(f"isotonic steps: {len(staircase.X_thresholds_)}")
-    print(f"chosen by the D-067 rule: {chosen}")
-    for name, table in checks.items():
+    print(results["folds"].to_string(index=False, float_format="{:.7f}".format))
+    print(
+        f"\nPlatt on all of {FIT_SET}: a = {results['a']:.4f}, b = {results['b']:.4f}"
+    )
+    print(
+        f"lowest PD - Platt {results['platt_min']:.6f}, "
+        f"isotonic {results['isotonic_min']:.6f}"
+    )
+    print(f"isotonic steps: {results['isotonic_steps']}")
+    print(f"chosen by the D-067 rule: {results['chosen']}")
+    for name, table in results["checks"].items():
         statistic, chance = hosmer_lemeshow(table)
         print(f"\n{FIT_SET} bands, {name} (band 1 = riskiest)")
         print(table.round(4).to_string())
         print(f"Hosmer-Lemeshow {statistic:.2f}, chance by luck {chance:.3f}")
+    if path is not None:
+        log.info("saved %s", path)
     return 0
 
 

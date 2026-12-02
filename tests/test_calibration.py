@@ -18,11 +18,14 @@ from src.model.calibration import (
     apply_platt,
     band_check,
     brier,
+    calibrate,
     choose,
     cross_validate,
     fit_isotonic,
     fit_platt,
     hosmer_lemeshow,
+    load_calibrator,
+    save_calibrator,
 )
 from src.model.prepare import get_engine, load_set
 
@@ -116,6 +119,26 @@ def test_hosmer_lemeshow_hand_example() -> None:
     statistic, chance = hosmer_lemeshow(pd.DataFrame({"z": [0.5, -1.0, 2.0]}))
     assert statistic == pytest.approx(5.25)
     assert chance == pytest.approx(0.154, abs=0.001)
+
+
+def test_calibrate_uses_the_frozen_platt_numbers() -> None:
+    calibrator = {"method": "platt", "a": math.log(0.5), "b": 1.0}
+    assert calibrate(pd.Series([0.20]), calibrator).iloc[0] == pytest.approx(1 / 9)
+    with pytest.raises(ValueError, match="only a Platt"):
+        calibrate(pd.Series([0.20]), {"method": "isotonic"})
+
+
+def test_save_calibrator_never_overwrites(tmp_path) -> None:
+    save_calibrator({"name": "test"}, tmp_path)
+    with pytest.raises(FileExistsError):
+        save_calibrator({"name": "test"}, tmp_path)
+
+
+def test_load_calibrator_checks_every_listed_package(tmp_path) -> None:
+    # pyarrow was missed on v1's card (D-066 update); here every listed one counts
+    save_calibrator({"packages": {"pyarrow": "0.0.1"}}, tmp_path)
+    with pytest.raises(RuntimeError, match="differ"):
+        load_calibrator(tmp_path)
 
 
 @needs_db
