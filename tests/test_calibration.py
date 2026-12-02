@@ -16,11 +16,13 @@ from src.model import freeze
 from src.model.calibration import (
     apply_isotonic,
     apply_platt,
+    band_check,
     brier,
     choose,
     cross_validate,
     fit_isotonic,
     fit_platt,
+    hosmer_lemeshow,
 )
 from src.model.prepare import get_engine, load_set
 
@@ -90,9 +92,30 @@ def test_folds_use_every_loan_once_and_keep_the_default_rate() -> None:
     loans = pd.DataFrame(
         {"pd": rng.uniform(0.01, 0.20, 1000), "target": [1] * 50 + [0] * 950}
     )
-    table = cross_validate(loans, "target", n_folds=5, seed=67)
+    table, out_of_fold = cross_validate(loans, "target", n_folds=5, seed=67)
     assert table["loans"].sum() == 1000
     assert table["defaults"].tolist() == [10] * 5
+    assert out_of_fold.notna().all()  # every loan got one out-of-fold Platt PD
+
+
+def test_band_check_hand_example() -> None:
+    # 1,000 loans at PD 2%: expected 20, wobble sqrt(1000 x 0.02 x 0.98) = 4.43.
+    # 30 actual: z = 10 / 4.43 = 2.26, beyond luck. 25 actual: z = 1.13, luck.
+    prob, band = pd.Series([0.02] * 1000), pd.Series([1] * 1000)
+    thirty = band_check(prob, pd.Series([1] * 30 + [0] * 970), band).iloc[0]
+    twenty_five = band_check(prob, pd.Series([1] * 25 + [0] * 975), band).iloc[0]
+    assert thirty["expected"] == pytest.approx(20)
+    assert thirty["z"] == pytest.approx(2.259, abs=0.001)
+    assert thirty["binomial_p"] < 0.05
+    assert twenty_five["z"] == pytest.approx(1.129, abs=0.001)
+    assert twenty_five["binomial_p"] > 0.05
+
+
+def test_hosmer_lemeshow_hand_example() -> None:
+    # z of 0.5, -1 and 2 over 3 bands: 0.25 + 1 + 4 = 5.25, below the 7.8 line.
+    statistic, chance = hosmer_lemeshow(pd.DataFrame({"z": [0.5, -1.0, 2.0]}))
+    assert statistic == pytest.approx(5.25)
+    assert chance == pytest.approx(0.154, abs=0.001)
 
 
 @needs_db
