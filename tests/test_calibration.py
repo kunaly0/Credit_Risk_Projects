@@ -150,3 +150,22 @@ def test_platt_on_train_changes_nothing() -> None:
     a, b = fit_platt(scored["pd"], scored[model["config"]["target"]])
     assert a == pytest.approx(0, abs=1e-4)
     assert b == pytest.approx(1, abs=1e-4)
+
+
+def test_frozen_calibrator_is_the_d067_platt() -> None:
+    # built once from a committed repo with --freeze (step 7); runs on GitHub too
+    card = load_calibrator()
+    assert (card["name"], card["method"], card["rule"]) == (
+        "pd_calibrator_v1",
+        "platt",
+        "D-067",
+    )
+    assert card["applies_to"] == "pd_scorecard_v1"
+    assert (card["fit_set"], card["fit_loans"], card["fit_defaults"]) == (
+        "validation",
+        43_790,
+        1_152,
+    )
+    assert card["a"] == pytest.approx(0.0465, abs=0.0005)
+    assert card["b"] == pytest.approx(1.0177, abs=0.0005)
+    assert "pyarrow" in card["packages"]

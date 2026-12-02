@@ -1,0 +1,32 @@
+{
+  "name": "pd_calibrator_v1",
+  "applies_to": "pd_scorecard_v1",
+  "method": "platt",
+  "formula": "PD = 1 / (1 + exp(-(a + b x ln(raw PD / (1 - raw PD)))))",
+  "a": 0.04646744010904065,
+  "b": 1.0176588949023158,
+  "rule": "D-067",
+  "fitted_on": "2026-12-02",
+  "git_commit": "c7b219d",
+  "fit_set": "validation",
+  "fit_loans": 43790,
+  "fit_defaults": 1152,
+  "brier_5_fold_average": {
+    "raw": 0.023673974547753357,
+    "platt": 0.023677891477838574,
+    "isotonic": 0.023678874715730172
+  },
+  "isotonic_folds_won": 3,
+  "hosmer_lemeshow": {
+    "raw v1": 7.56783005362739,
+    "Platt, out of fold": 6.83949694465306
+  },
+  "python": "3.13.17",
+  "packages": {
+    "pandas": "3.0.5",
+    "pyarrow": "25.0.1",
+    "scikit-learn": "1.9.0",
+    "scipy": "1.18.1",
+    "statsmodels": "0.15.0"
+  }
+}
