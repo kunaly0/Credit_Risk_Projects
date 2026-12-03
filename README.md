@@ -152,6 +152,7 @@ section they belong to.
 | Document | What it holds |
 |---|---|
 | [Decision log](docs/DECISIONS.md) | 64 decisions, including incidents and what changed because of them |
+| [Decision index](docs/decisions_index.md) | One line per decision and whether it is still in force |
 | [DQ rules](docs/dq_rules.md) | The 20 rules, their thresholds and results |
 | [Lineage](docs/lineage.md) | From raw file to table, and what the lineage cannot show |
 | [Governance report](docs/governance_report.md) | Controls tested, findings, open items, limitations |
