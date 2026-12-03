@@ -1720,7 +1720,7 @@ Decision  Leave out amortization_type, interest_only_indicator,
 Rejected  Keeping msa or postal_code and letting the binning group the
           codes - too few defaults per code, msa codes in 2017 can differ
           from training, and both are precise locations, a fair-lending
-          question for S20. A yes/no "in a metro area" flag from msa - an
+          question for S14. A yes/no "in a metro area" flag from msa - an
           empty msa mixes countryside with unknown.
 Cost      City and zip-level detail is lost: two loans in the same state
           look alike on location.
@@ -1817,7 +1817,7 @@ Rejected  Keeping original_cltv - a twin of original_ltv (0.89) and
           feature passes - that would fit the bins to validation.
 Cost      property_state partly measures where the 2007 crash hit, so in
           a calm year like 2017 it may rank less well; S12 shows it, and
-          S20 takes the fair-lending question. mi_percentage overlaps
+          S14 takes the fair-lending question. mi_percentage overlaps
           original_ltv; S11 tests whether it adds anything. Bigger bins
           cost a little IV on train.
 

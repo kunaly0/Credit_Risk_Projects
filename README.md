@@ -14,7 +14,7 @@ checked against the data rather than the document.
 | Project | Status |
 |---|---|
 | 0 - Data foundation: Freddie Mac loans and FRED macro data in PostgreSQL, with data quality rules and an audit trail | Complete, October 2026 |
-| 1 - Probability of default scorecard | In progress: target defined (S08), sample split and leakage audit (S09), feature checks, WoE binning and IV (S10), logistic regression scorecard and points scaling (S11), discrimination on validation, test and 2017 (S12), calibration (S13) |
+| 1 - Probability of default scorecard | Complete, December 2026: target (S08), sample split and leakage audit (S09), WoE binning and IV (S10), scorecard (S11), discrimination (S12), calibration (S13), self-audit (S14). Monitoring and explainability are not built; see the self-audit |
 
 ## Project 0 at a glance
 
@@ -62,6 +62,8 @@ flowchart LR
   against 2.64%, no score band off by more than chance). On 2017, a calm
   year, they are 3.6 times too high: the order holds, the level moved with
   the economy (D-068).
+- **Self-audit:** [six weaknesses](docs/self_audit.md) an outside reviewer
+  would raise, from the loan types it fits to the monitoring it still needs.
 
 ## How the data is organised
 
@@ -124,7 +126,7 @@ pass; without the database, the 17 that need it are skipped.
 
 ## How it was built
 
-The work ran in sections, S00 to S13, and commit messages start with the
+The work ran in sections, S00 to S14, and commit messages start with the
 section they belong to.
 
 | Section | What it covered |
@@ -143,6 +145,7 @@ section they belong to.
 | S11 | Project 1 scorecard: preparation and binning moved into src/model and tested against S10, logistic regression on the WoE values with mortgage insurance dropped (D-064), points scaled to 600 at 50:1 odds with 20 points to double the odds (D-065), scoring code and tests |
 | S12 | Project 1 discrimination: the fitted scorecard frozen as pd_scorecard_v1 (D-066), test and 2017 read once from the sealed view, KS, AUC and Gini for each set: Gini 0.70 on validation and 0.60 on 2017 |
 | S13 | Project 1 calibration: Platt and isotonic fitted on validation and compared by 5-fold cross-validation under a rule set beforehand (D-067), Platt frozen as pd_calibrator_v1, checked with Brier, a binomial test per score band and Hosmer-Lemeshow. Fits on test; 3.6 times too high on 2017, level kept and the gap reported (D-068) |
+| S14 | Project 1 self-audit: six weaknesses written as an outside model risk reviewer would - the loan types it fits, a crisis-heavy PD level, selection bias, no monitoring, approval gaps (reason codes, fair-lending test) and the calibrator rule. No change to the model |
 
 ## Documents
 
@@ -163,6 +166,7 @@ section they belong to.
 | [Score bands](docs/s12_band_tables.csv) | Loans and defaults per score band for each set, bands set on train |
 | [Calibration](docs/s13_calibration.csv) | Average PD against the actual default rate, Brier and Hosmer-Lemeshow on validation, test and 2017 |
 | [Calibration bands](docs/s13_calibration_bands.csv) | Expected and actual defaults per score band, with the binomial test, raw and calibrated PD |
+| [Self-audit](docs/self_audit.md) | Project 1's weaknesses as an outside reviewer would see them, and what each needs |
 
 ## Repository layout
 
