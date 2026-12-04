@@ -16,6 +16,18 @@ checked against the data rather than the document.
 | 0 - Data foundation: Freddie Mac loans and FRED macro data in PostgreSQL, with data quality rules and an audit trail | Complete, October 2026 |
 | 1 - Probability of default scorecard | Complete, December 2026: target (S08), sample split and leakage audit (S09), WoE binning and IV (S10), scorecard (S11), discrimination (S12), calibration (S13), self-audit (S14). Monitoring and explainability are not built; see the self-audit |
 
+## Try the scorecard
+
+**[mortgage-pd-scorecard.streamlit.app](https://mortgage-pd-scorecard.streamlit.app)**:
+enter a loan's eight facts and see its score, the points each one earns, the
+raw and calibrated PD and the score band, next to the model's results and its
+limits. It is a demo of the frozen scorecard v1, not a lending tool. The page
+scores from an export of the frozen model, and a test on every push checks
+that both give the same scores (D-069). A scheduled check opens the page
+every 6 hours so it never sleeps.
+
+![The scorecard demo](docs/images/streamlit_app.png)
+
 ## Project 0 at a glance
 
 ![Data quality dashboard](docs/images/dq_dashboard.png)
@@ -121,8 +133,12 @@ copy in models/, built once by `src.model.freeze` (D-066);
 results. `src.model.calibration` compares Platt and isotonic on validation
 (D-067); with `--freeze` it saves models/pd_calibrator_v1.json once, from a
 committed state. `src.model.calibration_report` grades that calibrator on
-validation, test and 2017 and writes the S13 results. All 67 tests should
+validation, test and 2017 and writes the S13 results. All 86 tests should
 pass; without the database, the 17 that need it are skipped.
+To run the demo app: `pip install -r app/requirements.txt`, then
+`streamlit run app/streamlit_app.py`. `python -m scripts.export_app_model`
+rebuilds its scoring file from the frozen model and stops if the result
+differs from the committed one.
 
 ## How it was built
 
