@@ -163,7 +163,10 @@ st.html("""
 .pds .v {font-size:1.8rem; color:var(--sliptext); font-weight:600;}
 .pds .k {font-size:.85rem; color:var(--slipmuted);}
 .note {color:var(--muted); font-size:.9rem;}
-.phone {display:none; color:var(--slipmuted); font-size:.85rem; margin-top:.6rem;}
+.phone-only {display:none;}
+.slip .hint {color:var(--slipmuted); font-size:.85rem; margin-top:.8rem;}
+.stopbox {background:#FBE9E9; color:#7A1F1F; border:1px solid #E9B9B9;
+          border-radius:12px; padding:1rem 1.2rem; line-height:1.5;}
 .timeline {border-left:3px solid var(--line); margin-left:.4rem; padding-left:1.2rem;}
 .timeline .s {margin:0 0 .8rem; display:grid; grid-template-columns:3.2rem 1fr;
               line-height:1.5;}
@@ -179,12 +182,14 @@ st.html("""
   .hero {grid-template-columns:1fr; gap:1.2rem;}
 }
 @media (max-width: 640px) {
-  /* On a phone, show the result before the long form */
-  [data-testid="stHorizontalBlock"]:has(.slip) {flex-direction:column-reverse;}
-  .phone {display:block;}
+  /* On a phone: score card first, then the form, then the charts */
+  .phone-only {display:block;}
+  .desk-only {display:none;}
   .hero {padding:1.5rem 1.3rem 1.2rem;}
   .hero h1 {font-size:1.75rem;}
   .slip .score {font-size:2.9rem;}
+  .pds {gap:.6rem 1.6rem;}
+  .pds .v {font-size:1.4rem;}
   .ruler div {font-size:.65rem;}
 }
 </style>
@@ -382,8 +387,11 @@ def loan_inputs() -> dict[str, Any]:
 # --- Results ----------------------------------------------------------------------
 
 
-def slip(result: dict[str, Any]) -> None:
-    """The score on its own ruler of 10 bands, with the two PDs under it."""
+def slip(result: dict[str, Any], phone: bool = False) -> str:
+    """The score on its own ruler of 10 bands, with the two PDs under it.
+
+    Drawn twice: beside the form on a wide screen, and above it on a phone.
+    """
     edges = m["bands"]["edges"]
     low = sum(min(b["points"] for b in f["bins"]) for f in m["features"])
     high = sum(max(b["points"] for b in f["bins"]) for f in m["features"])
@@ -396,23 +404,23 @@ def slip(result: dict[str, Any]) -> None:
         for band in range(1, 11)
     )
     where = (result["score"] - low) / (high - low) * 100
-    st.html(f"""
-<div class="slip">
+    hint = '<div class="hint">Change the loan below.</div>' if phone else ""
+    return f"""
+<div class="slip {"phone-only" if phone else "desk-only"}">
   <div class="scorelabel">Score</div>
   <div class="score">{result["score"]:.0f}</div>
   <div class="ruler">{cells}</div>
   <div class="marker"><span style="left:{where:.1f}%"></span></div>
   <div class="ends"><span>{low:.0f}, riskier</span>
   <span>Band {result["band"]} of 10</span><span>safer, {high:.0f}</span></div>
-  <div class="phone">Change the loan further down the page.</div>
   <div class="pds">
     <div><div class="v">{pct(result["calibrated_pd"])}</div>
     <div class="k">Calibrated PD, 24 months</div></div>
     <div><div class="v">{pct(result["raw_pd"])}</div>
     <div class="k">PD from the score, before calibration</div></div>
-  </div>
+  </div>{hint}
 </div>
-""")
+"""
 
 
 def band_sentence(band: int) -> str:
@@ -586,19 +594,22 @@ def what_if(loan: dict[str, Any], result: dict[str, Any]) -> None:
 with score_tab:
     left, right = st.columns([5, 7], gap="large")
     with left:
+        phone_slot = st.empty()  # filled below: the score card, on phones only
         loan = loan_inputs()
     with right:
         try:
             result = score_loan(loan, m)
         except ScoringStop as stop:
-            st.error(
+            message = (
                 f"Not scored. Stop rule: {stop}. In the model code this stops "
                 "the whole batch so someone investigates, rather than scoring "
-                "a loan the model was never built for.",
-                icon=":material/block:",
+                "a loan the model was never built for."
             )
+            phone_slot.html(f'<div class="stopbox phone-only">{message}</div>')
+            st.error(message, icon=":material/block:")
         else:
-            slip(result)
+            phone_slot.html(slip(result, phone=True))
+            st.html(slip(result))
             st.markdown(band_sentence(result["band"]))
             for name in result["filled"]:
                 fill = m["fills"][name]
@@ -948,9 +959,11 @@ with limits_tab:
         "weaknesses are recorded, not fixed; the model is unchanged. This is "
         "the builder's own review, not an independent validation."
     )
-    columns = st.columns(2, gap="medium")
-    for number, (title, problem, need) in enumerate(content.LIMITS, start=1):
-        columns[(number - 1) % 2].html(f"""
+    for row in range(0, len(content.LIMITS), 2):  # rows of two keep 1-6 in order
+        columns = st.columns(2, gap="medium")
+        for column, number in zip(columns, (row + 1, row + 2), strict=True):
+            title, problem, need = content.LIMITS[number - 1]
+            column.html(f"""
 <div class="limit"><h4><span class="n">{number}</span>{title}</h4>
 <p>{problem}</p><p class="need">Needed: {need}</p></div>
 """)
