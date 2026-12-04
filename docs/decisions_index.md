@@ -76,3 +76,4 @@ removed on 2026-10-13 and D-019 was never used, so they are not listed.
 | D-066 | 2026-11-22 | Scorecard frozen as pd_scorecard_v1; every later step scores from it | In force |
 | D-067 | 2026-12-01 | Calibrator fitted on validation; Platt unless isotonic wins all 5 folds | In force |
 | D-068 | 2026-12-02 | PD level kept at the 2005-2012 level; the 3.6 times gap on 2017 is reported, not fixed | In force |
+| D-069 | 2026-12-04 | The demo app scores from an exact export of scorecard v1; a test checks it against the frozen model | In force |
