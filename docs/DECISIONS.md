@@ -1663,15 +1663,19 @@ Context   The rate spread (D-057) subtracts the market rate, and dim_macro
           holds one market rate per month, so each loan must point to one
           month. Loans carry only first_payment_date, not an origination
           date, so a rule is needed to turn it into a month.
+
 Decision  Market rate month = first_payment_date minus 3 months, taken as
           the month the borrower's rate was locked. Nothing from after the
           lock is used. Checked 29 Oct: all 299,999 loans find a rate.
+
 Rejected  First payment minus 2 months (closing month) - about one month
           after the lock. Average of the origination quarter from the loan
           sequence number - for loans made early in the quarter it takes in
           months after the lock.
+
 Cost      Lock timing varies: some borrowers lock 1 or 2 months before
           closing, so the month can be off by about one month either way.
+
 Update    2026-11-02: the month is now capped at the last month of the
           loan's origination quarter (sql/18). 1,106 train and validation
           loans have a first payment date 6 to 77 months after their
@@ -1687,6 +1691,7 @@ Context   The rate spread of D-058 subtracts the 30-year market rate from
           back sooner, so on train 180-month loans averaged -0.39 against
           +0.08 for 360-month loans, and they are 14% of train. The spread
           was measuring loan length as well as the borrower.
+
 Decision  Loans of 180 months or less are compared with the 15-year market
           rate (FRED MORTGAGE15US), longer loans with the 30-year rate
           (MORTGAGE30US), same month rule as D-058. This is the usual
@@ -1694,11 +1699,13 @@ Decision  Loans of 180 months or less are compared with the 15-year market
           Checked 2 Nov on train: 180-month loans now average +0.13
           against +0.08 for 360-month loans (was -0.39), and all 10
           checks in check_pd_sample.sql pass.
+
 Rejected  Comparing each loan with other loans of the same term and month -
           depends on the sample itself and cannot be applied the same way
           to test, oot or a new loan. Keeping the 30-year rate and relying
           on loan_term - bins look at one feature at a time, so term stays
           mixed into the spread.
+
 Cost      One more FRED series and a new dim_macro column. Every loan over
           180 months is judged against the 30-year rate, including 18- and
           20-year loans (240 months averaged +0.03 against it).
@@ -1712,16 +1719,19 @@ Context   Field checks on train (S10). amortization_type is FRM and
           codes (19% empty, codes redrawn in 2013 and kept as of funding),
           property_state 54. With 451 or 888 codes most groups hold only a
           handful of defaults.
+
 Decision  Leave out amortization_type, interest_only_indicator,
           prepayment_penalty_indicator, msa and postal_code. Location comes
           from property_state. The drop is in the model's feature list; the
           views keep all D-057 candidates, so allowed and chosen stay
           separate.
+
 Rejected  Keeping msa or postal_code and letting the binning group the
           codes - too few defaults per code, msa codes in 2017 can differ
           from training, and both are precise locations, a fair-lending
           question for S14. A yes/no "in a metro area" flag from msa - an
           empty msa mixes countryside with unknown.
+
 Cost      City and zip-level detail is lost: two loans in the same state
           look alike on location.
 
@@ -1734,18 +1744,22 @@ Context   Missing values on train (S10), after D-060: original_dti_ratio
           original_ltv 5, mi_percentage 2, property_type 1.
           On train the DTI-missing loans default at 1.70% against 2.62%
           for the rest, so their own bin carries information.
+
 Decision  A field's missing values get their own bin when they are 5% or
           more of train - only original_dti_ratio. Smaller ones are filled
           with a value learned on train (the median for numbers, the most
           common value for categories) and applied unchanged to
           validation, test and oot. Extends D-036 to every field.
+
 Rejected  A missing bin for every field - eight bins of 0 to 2 defaults,
           so their WoE is noise. Dropping loans with any missing value -
           loses the 12,841 DTI-missing loans, mostly HARP, and skews the
           sample; a real applicant cannot be refused a score for one
           empty field.
+
 Cost      Up to 205 filled values are treated as typical even if their
           emptiness meant something.
+
 Revisited 2026-11-06: after D-062, original_dti_ratio is missing for 1.97%
           of train (2,592 loans), under the 5% line, so it is filled with the
           train median like the other fields; no field keeps a missing bin.
@@ -1763,6 +1777,7 @@ Context   Drift checks on train across 2005-2012 (S10). HARP loans exist only
           same signal sat in the DTI-missing and LTV-over-100 bins, and the
           program ended in 2018. Separately, channel codes changed in 2008:
           only R and T before, B and C after, and no T in 2012.
+
 Decision  HARP refinances are excluded in every set: harp_refinance is the
           first exclusion reason in build_pd_target.sql (allowed by sql/19).
           19,203 loans leave the model and 265,433 stay. harp_indicator is
@@ -1770,11 +1785,13 @@ Decision  HARP refinances are excluded in every set: harp_refinance is the
           channel enters the model as retail (R) vs third party (B, C and T
           together), which means the same thing in every year.
           Together with D-061, SUPERSEDES the DTI part of D-036.
+
 Rejected  Dropping only harp_indicator and keeping the loans - the backwards
           signal stays inside the LTV and DTI-missing bins. Keeping
           everything - the model would learn that HARP is safe. Dropping
           channel, or keeping its four codes - T only marks pre-2008 loans,
           and B and C are learned mostly from 2012.
+
 Cost      The model is not built for HARP-style refinances. 2012 in train
           shrinks from 28,794 to 18,537 loans; 2005-2008 are unchanged.
           About a day of rebuild.
@@ -1795,6 +1812,7 @@ Context   S10 binned 16 features on train with optbinning: each bin at
           and mi_percentage 0.66. By vintage, the property_state groups
           keep their order in 2006-2008 but not in 2005; 2012 has too few
           defaults to tell.
+
 Decision  Nine features: credit_score, original_ltv, rate_spread,
           original_dti_ratio, mi_percentage, number_of_borrowers,
           loan_term, property_state, channel. rate_spread,
@@ -1807,6 +1825,7 @@ Decision  Nine features: credit_score, original_ltv, rate_spread,
           0.24 / 0.23, loan_term 0.21 / 0.23, property_state 0.16 / 0.17,
           channel 0.08 / 0.11. Bins are learned on train; validation was
           used only to check and choose. Test and oot are untouched.
+
 Rejected  Keeping original_cltv - a twin of original_ltv (0.89) and
           weaker on both sets. Keeping original_upb - weak (0.03), and it
           rises with house prices vintage after vintage, a year marker.
@@ -1815,6 +1834,7 @@ Rejected  Keeping original_cltv - a twin of original_ltv (0.89) and
           number_of_units has a single bin. Dropping property_state - its
           worst group is the worst in every vintage. Rebinning until every
           feature passes - that would fit the bins to validation.
+
 Cost      property_state partly measures where the 2007 crash hit, so in
           a calm year like 2017 it may rank less well; S12 shows it, and
           S14 takes the fair-lending question. mi_percentage overlaps
@@ -1908,6 +1928,7 @@ Context   pd_scorecard_v1 (D-066) ranks well, but its PDs are only as right
           bands drift high but rest on a few defaults (band 10: 8 expected,
           4 actual). Test and 2017 stay sealed (D-056), so the calibrator
           can be fitted only on train or validation.
+
 Decision  Fit the calibrator on validation (43,790 loans, 1,152 defaults),
           on top of v1 scores, without changing v1. Platt scaling is the
           default. Isotonic regression replaces it only if it has the lower
@@ -1917,6 +1938,7 @@ Decision  Fit the calibrator on validation (43,790 loans, 1,152 defaults),
           chosen method is refitted on all of validation and saved as
           pd_calibrator_v1 with its own card. Test and 2017 grade it once
           each.
+
 Rejected  Fitting on train: v1 was fitted on train by logistic regression,
           so Platt on train returns a = 0, b = 1 and changes nothing
           (checked 1 Dec). Fitting on 2017: uses the exam answers for a
@@ -1924,6 +1946,7 @@ Rejected  Fitting on train: v1 was fitted on train by logistic regression,
           question is D-068. Flooring isotonic at a minimum PD: the floor
           would be a new choice, and the safest steps would still rest on a
           few defaults.
+
 Cost      Validation has a third of train's defaults, so the calibrator is
           noisier, mostly at the safe end. Validation was already used for
           choices in S10 and S11, so its fit may be slightly flattering;
@@ -1940,6 +1963,7 @@ Context   With pd_calibrator_v1 (D-067) the PDs fit 2005-2012: on test the
           level moved with the economy. 2005-2012 includes the 2007-2008
           crisis, so the PDs carry a crisis-heavy average level, while 2017
           was a calm year.
+
 Decision  Keep the level. Read v1 + pd_calibrator_v1 PDs as the 2005-2012
           level - a fixed, crisis-heavy average, closer to through-the-cycle
           than point-in-time - and report the 2017 gap as the point-in-time
@@ -1949,12 +1973,48 @@ Decision  Keep the level. Read v1 + pd_calibrator_v1 PDs as the 2005-2012
           default rate (D-051), not the 12-month PD of Basel or IFRS 9 stage
           1; and 2.63% is a sample rate with equal loans per quarter (D-033),
           not a portfolio rate.
+
 Rejected  Anchoring the level to 2017 (shifting a so 2017 averages 0.80%):
           uses 2017 outcomes for a choice, so 2017 no longer tests the level,
           and ties the PDs to one calm year; in a downturn like 2007-2008
           they would be far too low. Anchoring to a long-run default rate
           from many more vintages: the right next step, but it needs data not
           yet loaded (the full standard data, D-035, or more sample years).
+
 Cost      Used as they stand, the PDs overstate risk about 3.6 times in a
           calm year like 2017, which would overprice loans and overstate
           provisions. Any use must apply a point-in-time adjustment first.
+
+### D-069 | 2026-12-04 | Demo app scores from an exact export of v1
+
+Context   The live demo (D-008) must score a typed-in loan with exactly
+          pd_scorecard_v1 and pd_calibrator_v1. Loading the pickle in the
+          app needs pandas, optbinning, scikit-learn and statsmodels at the
+          versions on its card (load_model stops otherwise). The points
+          table in docs/s11_scorecard.csv shows rounded cut points:
+          rate_spread splits at -0.3490, 0.1525 and 0.3625 but is shown as
+          -0.35, 0.15 and 0.36, so a spread of 0.152 would get the wrong
+          bin.
+
+Decision  scripts/export_app_model.py reads the frozen v1 once and writes
+          app/model_v1.json: exact cut points, state groups, points per
+          bin, train fill values, the Platt a and b, the band edges from
+          train scores (as in S12) and the SHA-256 of the pickle. The app
+          scores only from that file, with the same stop rules and fills
+          as src/model. It reads no database and holds no secrets; the S00
+          app and its Neon credential (D-013) are deleted. A CI test
+          scores the same loans through the export and through
+          freeze.score_set and fails on any difference; another fails if
+          the pickle's hash changes.
+          Checked 4 Dec: 5,052 made-up loans (5,000 random, plus every
+          cut point and the value just below it) score the same both
+          ways, within 1e-9 points and 1e-12 in PD; the pickle's hash
+          matches (tests/test_app_scoring.py, 15 tests).
+
+Rejected  Loading the pickle in the app - a heavy install and a version
+          lock on four packages, for the same numbers. Reading the points
+          table CSV - rounded cut points.
+
+Cost      Two copies of v1's numbers exist; only the test keeps them
+          equal. A refit means a new export and a new test, never an edit
+          of model_v1.json.

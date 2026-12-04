@@ -1,0 +1,571 @@
+{
+  "name": "pd_scorecard_v1 export for the demo app (D-069)",
+  "model": "pd_scorecard_v1",
+  "model_commit": "6a6ab3e",
+  "calibrator": "pd_calibrator_v1",
+  "calibrator_commit": "c7b219d",
+  "pickle_sha256": "77d2cbbc579947c7c02af28529af67a1becd4e65a8e6d111ffb3548aeb7f871b",
+  "exported_on": "2026-12-04",
+  "exported_by_commit": "46405b4",
+  "scaling": {
+    "base_score": 600,
+    "base_odds": 50,
+    "pdo": 20,
+    "factor": 28.85390081777927,
+    "offset": 487.1228762045055
+  },
+  "intercept": -3.645822805044286,
+  "credit_score_range": [
+    300,
+    850
+  ],
+  "channel_merge": {
+    "B": "TP",
+    "C": "TP",
+    "T": "TP"
+  },
+  "fills": {
+    "credit_score": 745.0,
+    "original_ltv": 75.0,
+    "original_dti_ratio": 35.0,
+    "number_of_borrowers": 2.0
+  },
+  "features": [
+    {
+      "name": "credit_score",
+      "kind": "numerical",
+      "coefficient": -0.8480030905754722,
+      "bins": [
+        {
+          "label": "(-inf, 632.50)",
+          "woe": -1.4668167404340875,
+          "points": 38.14952465904236,
+          "train_loans": 6590,
+          "train_default_rate": 0.10485584218512899
+        },
+        {
+          "label": "[632.50, 655.50)",
+          "woe": -1.0005471147148355,
+          "points": 49.55830174825969,
+          "train_loans": 6822,
+          "train_default_rate": 0.06845499853415421
+        },
+        {
+          "label": "[655.50, 690.50)",
+          "woe": -0.7177370011542581,
+          "points": 56.47815533986292,
+          "train_loans": 16674,
+          "train_default_rate": 0.05247691015952981
+        },
+        {
+          "label": "[690.50, 708.50)",
+          "woe": -0.2777990304160034,
+          "points": 67.2426443058619,
+          "train_loans": 11120,
+          "train_default_rate": 0.034442446043165466
+        },
+        {
+          "label": "[708.50, 736.50)",
+          "woe": 0.05999851034703285,
+          "points": 75.50794110255212,
+          "train_loans": 18699,
+          "train_default_rate": 0.02481416118509011
+        },
+        {
+          "label": "[736.50, 766.50)",
+          "woe": 0.6309293820064581,
+          "points": 89.47759018288248,
+          "train_loans": 24201,
+          "train_default_rate": 0.014172968059171108
+        },
+        {
+          "label": "[766.50, 782.50)",
+          "woe": 1.288550764039448,
+          "points": 105.56839975501376,
+          "train_loans": 16231,
+          "train_default_rate": 0.007393259811471875
+        },
+        {
+          "label": "[782.50, inf)",
+          "woe": 2.000426268844928,
+          "points": 122.98670989492825,
+          "train_loans": 31029,
+          "train_default_rate": 0.003641754487737278
+        }
+      ],
+      "cut_points": [
+        632.5,
+        655.5,
+        690.5,
+        708.5,
+        736.5,
+        766.5,
+        782.5
+      ]
+    },
+    {
+      "name": "original_ltv",
+      "kind": "numerical",
+      "coefficient": -0.6754350877673686,
+      "bins": [
+        {
+          "label": "(-inf, 42.50)",
+          "woe": 1.7235949622375695,
+          "points": 107.63091941404907,
+          "train_loans": 12506,
+          "train_default_rate": 0.004797697105389413
+        },
+        {
+          "label": "[42.50, 53.50)",
+          "woe": 0.9337351547426551,
+          "points": 92.23739136223567,
+          "train_loans": 11609,
+          "train_default_rate": 0.010509087776724955
+        },
+        {
+          "label": "[53.50, 61.50)",
+          "woe": 0.5404030156088253,
+          "points": 84.57176607027478,
+          "train_loans": 11423,
+          "train_default_rate": 0.015495053838746388
+        },
+        {
+          "label": "[61.50, 65.50)",
+          "woe": 0.28412827555999787,
+          "points": 79.57724379875356,
+          "train_loans": 6673,
+          "train_default_rate": 0.019931065487786604
+        },
+        {
+          "label": "[65.50, 69.50)",
+          "woe": 0.2208460619011281,
+          "points": 78.34394072155534,
+          "train_loans": 7781,
+          "train_default_rate": 0.021205500578331832
+        },
+        {
+          "label": "[69.50, 83.50)",
+          "woe": 0.02932209850238765,
+          "points": 74.61134225889464,
+          "train_loans": 61993,
+          "train_default_rate": 0.02556740277128063
+        },
+        {
+          "label": "[83.50, 94.50)",
+          "woe": -0.8333864473749513,
+          "points": 57.79806973193742,
+          "train_loans": 11788,
+          "train_default_rate": 0.058534102477095354
+        },
+        {
+          "label": "[94.50, inf)",
+          "woe": -1.0092324188195807,
+          "points": 54.37101866724743,
+          "train_loans": 7593,
+          "train_default_rate": 0.06901093112076913
+        }
+      ],
+      "cut_points": [
+        42.5,
+        53.5,
+        61.5,
+        65.5,
+        69.5,
+        83.5,
+        94.5
+      ]
+    },
+    {
+      "name": "rate_spread",
+      "kind": "numerical",
+      "coefficient": -0.5905557334770822,
+      "bins": [
+        {
+          "label": "(-inf, -0.35)",
+          "woe": 0.7317337277908549,
+          "points": 86.50850885537062,
+          "train_loans": 14184,
+          "train_default_rate": 0.012831359278059786
+        },
+        {
+          "label": "[-0.35, 0.15)",
+          "woe": 0.42569510739132843,
+          "points": 81.29366078237247,
+          "train_loans": 70046,
+          "train_default_rate": 0.017345744225223423
+        },
+        {
+          "label": "[0.15, 0.36)",
+          "woe": -0.06563760910531169,
+          "points": 72.9214315961393,
+          "train_loans": 25568,
+          "train_default_rate": 0.028042866082603254
+        },
+        {
+          "label": "[0.36, inf)",
+          "woe": -0.8984071737390043,
+          "points": 58.731174321707265,
+          "train_loans": 21568,
+          "train_default_rate": 0.06222181008902077
+        }
+      ],
+      "cut_points": [
+        -0.3489999920129776,
+        0.1524999961256981,
+        0.36249999701976776
+      ]
+    },
+    {
+      "name": "original_dti_ratio",
+      "kind": "numerical",
+      "coefficient": -0.5890036913015528,
+      "bins": [
+        {
+          "label": "(-inf, 21.50)",
+          "woe": 1.1330436492037452,
+          "points": 93.296023832242,
+          "train_loans": 17968,
+          "train_default_rate": 0.008626447016918967
+        },
+        {
+          "label": "[21.50, 26.50)",
+          "woe": 0.8255364936936354,
+          "points": 88.06992309124847,
+          "train_loans": 14364,
+          "train_default_rate": 0.011695906432748537
+        },
+        {
+          "label": "[26.50, 32.50)",
+          "woe": 0.47382712889029444,
+          "points": 82.09260341241362,
+          "train_loans": 21216,
+          "train_default_rate": 0.016544117647058824
+        },
+        {
+          "label": "[32.50, 38.50)",
+          "woe": 0.05105970751049238,
+          "points": 74.90764821852297,
+          "train_loans": 25488,
+          "train_default_rate": 0.025031387319522914
+        },
+        {
+          "label": "[38.50, 43.50)",
+          "woe": -0.18154577937408778,
+          "points": 70.95450538726062,
+          "train_loans": 18132,
+          "train_default_rate": 0.031380983895874695
+        },
+        {
+          "label": "[43.50, 50.50)",
+          "woe": -0.4618331628833876,
+          "points": 66.19100614374162,
+          "train_loans": 20114,
+          "train_default_rate": 0.04111564084717113
+        },
+        {
+          "label": "[50.50, inf)",
+          "woe": -0.73039559421334,
+          "points": 61.6267730967147,
+          "train_loans": 14084,
+          "train_default_rate": 0.053109911956830444
+        }
+      ],
+      "cut_points": [
+        21.5,
+        26.5,
+        32.5,
+        38.5,
+        43.5,
+        50.5
+      ]
+    },
+    {
+      "name": "number_of_borrowers",
+      "kind": "numerical",
+      "coefficient": -0.8278130108343554,
+      "bins": [
+        {
+          "label": "(-inf, 1.50)",
+          "woe": -0.44455061032623977,
+          "points": 63.42151232798116,
+          "train_loans": 57864,
+          "train_default_rate": 0.04043965159684778
+        },
+        {
+          "label": "[1.50, inf)",
+          "woe": 0.5610470058988919,
+          "points": 87.4408494535452,
+          "train_loans": 73502,
+          "train_default_rate": 0.015183260319447089
+        }
+      ],
+      "cut_points": [
+        1.5
+      ]
+    },
+    {
+      "name": "loan_term",
+      "kind": "numerical",
+      "coefficient": -0.5464456378656289,
+      "bins": [
+        {
+          "label": "(-inf, 239.50)",
+          "woe": 1.4561027937437063,
+          "points": 96.99838695906769,
+          "train_loans": 19649,
+          "train_default_rate": 0.006259860552699883
+        },
+        {
+          "label": "[239.50, 342.50)",
+          "woe": 0.7181562108704953,
+          "points": 85.3631180725043,
+          "train_loans": 6690,
+          "train_default_rate": 0.013004484304932735
+        },
+        {
+          "label": "[342.50, inf)",
+          "woe": -0.165815063536483,
+          "points": 71.42546498970599,
+          "train_loans": 105027,
+          "train_default_rate": 0.030906338370133395
+        }
+      ],
+      "cut_points": [
+        239.5,
+        342.5
+      ]
+    },
+    {
+      "name": "property_state",
+      "kind": "categorical",
+      "coefficient": -0.9016917747696372,
+      "bins": [
+        {
+          "label": "GU, AK, SD, VT, ND, CO, NE, OK, IA, DE, WI, HI, MN, PA",
+          "woe": 0.6153501335172948,
+          "points": 90.0496501630898,
+          "train_loans": 20775,
+          "train_default_rate": 0.014392298435619736,
+          "values": [
+            "GU",
+            "AK",
+            "SD",
+            "VT",
+            "ND",
+            "CO",
+            "NE",
+            "OK",
+            "IA",
+            "DE",
+            "WI",
+            "HI",
+            "MN",
+            "PA"
+          ]
+        },
+        {
+          "label": "MT, NC, KY, TX, OH, VA, ID, KS",
+          "woe": 0.38960061563022874,
+          "points": 84.17625157918329,
+          "train_loans": 25540,
+          "train_default_rate": 0.017971808927173063,
+          "values": [
+            "MT",
+            "NC",
+            "KY",
+            "TX",
+            "OH",
+            "VA",
+            "ID",
+            "KS"
+          ]
+        },
+        {
+          "label": "OR, MO, MA, IN, PR, WV, WA, SC, CT",
+          "woe": 0.1983994807649081,
+          "points": 79.20170950587048,
+          "train_loans": 20806,
+          "train_default_rate": 0.021676439488609055,
+          "values": [
+            "OR",
+            "MO",
+            "MA",
+            "IN",
+            "PR",
+            "WV",
+            "WA",
+            "SC",
+            "CT"
+          ]
+        },
+        {
+          "label": "TN, NM, AR, UT, NY, MD, IL, WY, AL, NJ",
+          "woe": -0.03890814823470956,
+          "points": 73.0275997883302,
+          "train_loans": 26534,
+          "train_default_rate": 0.02732343408457074,
+          "values": [
+            "TN",
+            "NM",
+            "AR",
+            "UT",
+            "NY",
+            "MD",
+            "IL",
+            "WY",
+            "AL",
+            "NJ"
+          ]
+        },
+        {
+          "label": "DC, CA, NH, MI",
+          "woe": -0.21717812817853144,
+          "points": 68.38949177571915,
+          "train_loans": 18410,
+          "train_default_rate": 0.03248234655078761,
+          "values": [
+            "DC",
+            "CA",
+            "NH",
+            "MI"
+          ]
+        },
+        {
+          "label": "RI, AZ, ME, GA, MS, LA, FL, NV, VI",
+          "woe": -0.6210719506157525,
+          "points": 57.881254916767816,
+          "train_loans": 19301,
+          "train_default_rate": 0.047873167193409664,
+          "values": [
+            "RI",
+            "AZ",
+            "ME",
+            "GA",
+            "MS",
+            "LA",
+            "FL",
+            "NV",
+            "VI"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "channel",
+      "kind": "categorical",
+      "coefficient": -0.5148280249612088,
+      "bins": [
+        {
+          "label": "R",
+          "woe": 0.340582290246465,
+          "points": 79.09916643277998,
+          "train_loans": 60771,
+          "train_default_rate": 0.018857678827072122,
+          "values": [
+            "R"
+          ]
+        },
+        {
+          "label": "TP",
+          "woe": -0.224772442072807,
+          "points": 70.70093678096848,
+          "train_loans": 70595,
+          "train_default_rate": 0.03272186415468518,
+          "values": [
+            "TP"
+          ]
+        }
+      ]
+    }
+  ],
+  "calibration": {
+    "method": "platt",
+    "a": 0.04646744010904065,
+    "b": 1.0176588949023158
+  },
+  "bands": {
+    "edges": [
+      561.9392633640158,
+      580.3979851711674,
+      594.7511865660383,
+      607.3067760754325,
+      619.7456827427752,
+      632.8290941110603,
+      646.3668388531338,
+      662.0180494259832,
+      682.827361527131
+    ],
+    "rates": [
+      {
+        "band": 1,
+        "test_loans": 4302,
+        "test_default_rate": 0.1271501627150162,
+        "oot_loans": 5391,
+        "oot_default_rate": 0.0306065664997217
+      },
+      {
+        "band": 2,
+        "test_loans": 4342,
+        "test_default_rate": 0.0568862275449101,
+        "oot_loans": 5526,
+        "oot_default_rate": 0.015200868621064
+      },
+      {
+        "band": 3,
+        "test_loans": 4445,
+        "test_default_rate": 0.0294713160854893,
+        "oot_loans": 5224,
+        "oot_default_rate": 0.0101454823889739
+      },
+      {
+        "band": 4,
+        "test_loans": 4423,
+        "test_default_rate": 0.0226090888537191,
+        "oot_loans": 5033,
+        "oot_default_rate": 0.0051659050268229
+      },
+      {
+        "band": 5,
+        "test_loans": 4492,
+        "test_default_rate": 0.011353517364203,
+        "oot_loans": 4973,
+        "oot_default_rate": 0.0028152020912929
+      },
+      {
+        "band": 6,
+        "test_loans": 4511,
+        "test_default_rate": 0.0082021724673021,
+        "oot_loans": 5138,
+        "oot_default_rate": 0.0025301673803036
+      },
+      {
+        "band": 7,
+        "test_loans": 4319,
+        "test_default_rate": 0.0043991664737207,
+        "oot_loans": 4586,
+        "oot_default_rate": 0.0021805494984736
+      },
+      {
+        "band": 8,
+        "test_loans": 4352,
+        "test_default_rate": 0.0020680147058823,
+        "oot_loans": 4257,
+        "oot_default_rate": 0.0007047216349541
+      },
+      {
+        "band": 9,
+        "test_loans": 4356,
+        "test_default_rate": 0.0022956841138659,
+        "oot_loans": 3525,
+        "oot_default_rate": 0.0005673758865248
+      },
+      {
+        "band": 10,
+        "test_loans": 4251,
+        "test_default_rate": 0.0007057163020465,
+        "oot_loans": 2831,
+        "oot_default_rate": 0.0007064641469445
+      }
+    ]
+  }
+}
