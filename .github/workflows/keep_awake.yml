@@ -1,0 +1,38 @@
+# Opens the live demo app every 6 hours, so Streamlit Community Cloud never puts
+# it to sleep (it sleeps after 12 hours without a visitor), and fails if the
+# page does not show a score. Can also be run by hand from the Actions tab.
+name: Keep the demo app awake
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"  # every 6 hours, at 17 minutes past (UTC)
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      APP_URL: https://mortgage-pd-scorecard.streamlit.app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install a headless browser
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright==1.65.3
+          python -m playwright install --with-deps chromium
+
+      - name: Open the app, wake it if asleep, check it scores
+        run: python scripts/check_live_app.py "$APP_URL"
+
+      - name: Keep the screenshot if the check failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-app-check
+          path: live_app_check.png
