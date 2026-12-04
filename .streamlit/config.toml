@@ -1,0 +1,24 @@
+# Look of the demo app (app/streamlit_app.py): navy on light navy with
+# champagne gold. IBM Plex Sans for text, Source Serif 4 for headings, both
+# from Google Fonts. The page code uses the same colours.
+
+[theme]
+base = "light"
+primaryColor = "#1B2A4A"
+backgroundColor = "#C9D4E5"
+secondaryBackgroundColor = "#EDF1F6"
+textColor = "#1B2A4A"
+linkColor = "#1D4F9E"
+font = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+headingFont = "Source Serif 4:https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap"
+baseRadius = "0.6rem"
+borderColor = "#B3C1D6"
+paddingTop = "2.5rem"
+dataframeHeaderBackgroundColor = "#EDF1F6"
+chartCategoricalColors = ["#2F6BC6", "#B8862B"]
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
